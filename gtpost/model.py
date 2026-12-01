@@ -1,5 +1,6 @@
 import shutil
 from configparser import ConfigParser
+from itertools import pairwise
 from pathlib import Path
 from typing import Self
 
@@ -48,11 +49,10 @@ class ModelResult:
         self.modelname = modelname
         self.config = ConfigParser()
         # self.config.read(settings_file)
-        self.dataset = dataset.isel(time=slice(0, 80))  # time slice for testing
+        self.dataset = dataset  # .isel(time=slice(0, 50))  # time slice for testing
         self.compute_model_mask()
         self._dataset_rasterized = None
         self.grid_resolution = grid_resolution
-        self.model_mask = None
 
         (
             self.sed_types,
@@ -140,12 +140,40 @@ class ModelResult:
 
     @property
     def dataset_rasterized(self):
-        # TODO: what if new variables were added to the dataset that are not in the rasterized version?
-        if self._dataset_rasterized is None:
+        def rasterize():
             self._dataset_rasterized = dfmt.rasterize_ugrid(
                 self.dataset, resolution=self.grid_resolution
             ).transpose(..., "x", "y")
+
+        # TODO: what if new variables were added to the dataset that are not in the rasterized version?
+        if self._dataset_rasterized is None:
+            rasterize()
+        elif len(self.dataset.data_vars) > len(self._dataset_rasterized.data_vars):
+            rasterize()
         return self._dataset_rasterized
+
+    def update_dataset_from_rasterized(self):
+        new_data_vars = set(self.dataset_rasterized.data_vars) - set(
+            self.dataset.data_vars
+        )
+        for new_var in new_data_vars:
+            new_var = self.dataset_rasterized[new_var]
+            new_var_dims = new_var.dims
+            other_dims = tuple(dim for dim in new_var_dims if dim not in ("x", "y"))
+            target_dims = tuple(
+                "mesh2d_nFaces" if dim == "x" else dim
+                for dim in new_var_dims
+                if dim != "y"
+            )
+            data = np.zeros([len(self.dataset[dim]) for dim in target_dims])
+            indices = new_var["mesh2d_nFaces"].transpose("x", "y").values.ravel()
+            values = new_var.transpose(*other_dims, "x", "y").values.reshape(
+                tuple(new_var.sizes[dim] for dim in other_dims) + (-1,)
+            )
+            np.moveaxis(data, target_dims.index("mesh2d_nFaces"), -1)[..., indices] = (
+                values
+            )
+            self.dataset[new_var.name] = (target_dims, data)
 
     @run_method(skip_if_present=["gt_model_mask"], required=["mesh2d_mor_bl"])
     def compute_model_mask(self):
@@ -358,6 +386,10 @@ class ModelResult:
             subenvironment,
         )
 
+        # As architectural elements and subenvironment were added to the rasterized dataset,
+        # update the main dataset accordingly.
+        self.update_dataset_from_rasterized()
+
     def statistics_summary(self):
         """
         Get statistics from calculated model results
@@ -366,41 +398,33 @@ class ModelResult:
             self.d50_distributions,
             self.d50_distribution_weights,
         ) = statistics.get_diameter_distributions(
-            self.architectural_elements,
-            self.preserved_thickness,
-            self.d50,
-            10,
+            self.dataset["gt_architectural_elements"].values,
+            self.dataset["gt_preserved_thickness"].values,
+            self.dataset["gt_d50"].values,
         )
 
-        (
-            delta_volume,
-            self.archel_volumes,
-            archel_d50s,
-            archel_fractions,
-            archel_sorting,
-        ) = statistics.get_stats_per_archel(
-            self.architectural_elements,
-            self.preserved_thickness,
-            self.d50,
-            self.sandfraction,
-            self.sorting,
-            10,
+        self.delta_stats = statistics.get_stats_per_archel(
+            self.dataset["gt_architectural_elements"].values,
+            self.dataset["gt_preserved_thickness"].values,
+            self.dataset["gt_d50"].values,
+            self.dataset["gt_sandfraction"].values,
+            self.dataset["gt_sorting"].values,
         )
 
-        self.delta_stats = {"delta_volume": delta_volume}
-        for key, ae_id in self.ae_mapping.items():
-            self.delta_stats[f"ae_{classifications.ArchEl(ae_id).name}_volume"] = (
-                self.archel_volumes[key]
-            )
-            self.delta_stats[f"ae_{classifications.ArchEl(ae_id).name}_d50"] = (
-                archel_d50s[key]
-            )
-            self.delta_stats[
-                f"ae_{classifications.ArchEl(ae_id).name}_sandfraction"
-            ] = archel_fractions[key]
-            self.delta_stats[f"ae_{classifications.ArchEl(ae_id).name}_sorting"] = (
-                classifications.sorting_classifier(archel_sorting[key])[0]
-            )
+        # self.delta_stats = {"delta_volume": delta_volume}
+        # for key, ae_id in self.ae_mapping.items():
+        #     self.delta_stats[f"ae_{classifications.ArchEl(ae_id).name}_volume"] = (
+        #         self.archel_volumes[key]
+        #     )
+        #     self.delta_stats[f"ae_{classifications.ArchEl(ae_id).name}_d50"] = (
+        #         archel_d50s[key]
+        #     )
+        #     self.delta_stats[
+        #         f"ae_{classifications.ArchEl(ae_id).name}_sandfraction"
+        #     ] = archel_fractions[key]
+        #     self.delta_stats[f"ae_{classifications.ArchEl(ae_id).name}_sorting"] = (
+        #         classifications.sorting_classifier(archel_sorting[key])[0]
+        #     )
 
     def process(self):
         """
@@ -423,6 +447,7 @@ class ModelResult:
         self.compute_sediment_parameters()
         self.compute_sand_fractions()
         self.detect_architectural_elements()
+        self.statistics_summary()
 
     def export_sediment_and_object_data(self, out_file: str | Path):
         """

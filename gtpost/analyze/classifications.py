@@ -121,14 +121,18 @@ class Classifier:
         ValueError
             If a value was outside of the bounds range was queried.
         """
-        value = np.array([value])
+        value = np.array([value]).squeeze()
         if all(value < self.max_value) and all(value > self.min_value):
             return self.labels[np.digitize(value, self.bounds) - 1]
         else:
             return np.full(value.shape, np.nan, dtype=object)
 
 
-def fraction_classifier(values: list | np.ndarray) -> np.ndarray:
+def fraction_classifier(
+    values: list | np.ndarray,
+    return_bincount: bool = False,
+    relative_bincount: bool = False,
+) -> np.ndarray:
     """
     Classifier for sediment fractions. Labels and bounds are:
 
@@ -149,13 +153,29 @@ def fraction_classifier(values: list | np.ndarray) -> np.ndarray:
     np.ndarray
         Classified result.
     """
+    values = values[np.isfinite(values)]
+    fraction_labels = ["s/c", "vf", "f", "m", "c", "vc"]
     fraction_classes = Classifier(
-        [-1, 0.063, 0.125, 0.25, 0.5, 1, 2], ["s/c", "vf", "f", "m", "c", "vc"]
+        [-1, 0.063, 0.125, 0.25, 0.5, 1, 2], [0, 1, 2, 3, 4, 5]
     )
-    return fraction_classes.classify(values)
+    classified = fraction_classes.classify(values)
+    if return_bincount:
+        present_labels = np.unique(classified)
+        bincount = np.bincount(classified)
+        if relative_bincount:
+            bincount = bincount / bincount.sum()
+        bincount = {fraction_labels[i]: bincount[i] for i in present_labels}
+        return bincount
+    else:
+        classified = np.asarray(fraction_labels)[classified]
+        return classified
 
 
-def sorting_classifier(values: list | np.ndarray) -> np.ndarray:
+def sorting_classifier(
+    values: list | np.ndarray,
+    return_bincount: bool = False,
+    relative_bincount: bool = False,
+) -> np.ndarray:
     """
     Classifier for the Folks (1968) sorting parameter. Labels and bounds are:
 
@@ -177,16 +197,27 @@ def sorting_classifier(values: list | np.ndarray) -> np.ndarray:
     np.ndarray
         Classified result.
     """
+    values = values[np.isfinite(values)]
+    sorting_labels = [
+        "Very well",
+        "Well",
+        "Moderately well",
+        "Moderate",
+        "Poor",
+        "Very poor",
+        "Extremely poor",
+    ]
     sorting_classes = Classifier(
-        [-1, 0.35, 0.5, 0.71, 1, 2, 4, 999],
-        [
-            "Very well",
-            "Well",
-            "Moderately well",
-            "Moderate",
-            "Poor",
-            "Very poor",
-            "Extremely poor",
-        ],
+        [-1, 0.35, 0.5, 0.71, 1, 2, 4, 999], [0, 1, 2, 3, 4, 5, 6]
     )
-    return sorting_classes.classify(values)
+    classified = sorting_classes.classify(values)
+    if return_bincount:
+        present_classes = np.unique(classified)
+        bincount = np.bincount(classified)
+        if relative_bincount:
+            bincount = bincount / bincount.sum()
+        bincount = {sorting_labels[c]: bincount[c] for c in present_classes}
+        return bincount
+    else:
+        classified = np.asarray(sorting_labels)[classified]
+        return classified

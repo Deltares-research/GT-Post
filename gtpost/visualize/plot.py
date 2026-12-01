@@ -32,8 +32,8 @@ class PlotBase:
     def __init__(self, modelresult):
         self.model = modelresult
         self.tickfactor = self.model.grid_resolution / 1000
-        self.xticks_map = np.arange(0, len(self.model.dataset_rasterized.x), 50)
-        self.yticks_map = np.arange(0, len(self.model.dataset_rasterized.y), 50)
+        self.xticks_map = np.arange(0, len(self.model.dataset_rasterized.y), 50)
+        self.yticks_map = np.arange(0, len(self.model.dataset_rasterized.x), 50)
 
     def __new__(cls, *args, **kwargs):
         if cls is PlotBase:

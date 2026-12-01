@@ -64,10 +64,10 @@ def create_sed_and_obj_dataset(p):
             ("time", "x", "y"),
             p.dataset_rasterized["gt_preserved_thickness"].data,
             dict(
-                long_name="fraction of deposit height that will have been preserved at the end of simulation",
+                long_name="height of the deposit that will have been preserved at the end of simulation",
                 variable_type="calculated",
                 units="meter",
-                notes="only values larger than 0. 0 means that the deposit will have eroded completely by the end of simulation, whereas 1 means that it will be fully preserved",
+                notes="only values larger than 0. 0 means that the deposit will have eroded completely by the end of simulation.",
             ),
         ),
         deposition_age=(
