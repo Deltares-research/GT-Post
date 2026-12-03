@@ -25,14 +25,15 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: 3.15",
 ]
-requires-python = ">=3.12, <3.14"
+requires-python = ">=3.13, <3.15"
 dependencies = [
     "numpy",
     "numba",
-    "pandas>=2.0.1",
+    "pandas",
     "rasterio",
     "xarray",
     "scipy",
@@ -42,7 +43,7 @@ dependencies = [
     "h5netcdf",
     "mako",
     "psutil",
-    "dfm-tools>=0.44.0,<0.45",
+    "dfm-tools",
 ]
 
 [project.urls]
@@ -57,29 +58,24 @@ only-include = ["gtpost", "tests"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = ["win-64", "linux-64"]
+platforms = ["win-64"]#, "linux-64"]
 
 [tool.pixi.dependencies]
-python = ">=3.12"
+python = ">=3.13"
 numpy = "*"
 numba = "*"
 pandas = "*"
 tqdm = "*"
 requests = "*"
 imgviz = "*"
-labelme = "*"
-pyqt = "*"
 pycocotools = "*"
 nomkl = "*"
-rasterio = "*"
 xarray = "*"
 matplotlib = "*"
 scikit-image = "*"
 shapely = "*"
 h5netcdf = "*"
 mako = "*"
-pyvista = "*"
-black = "*"
 pytest = "*"
 pytest-cov = "*"
 ruff = "*"
@@ -88,15 +84,13 @@ sphinx-rtd-theme = "*"
 pip = "*"
 cuda-toolkit = "*"
 psutil = "*"
-sympy = "*"
 numba_celltree = "*"
-ffmpeg-python = "*"
 
 [tool.pixi.pypi-dependencies]
-labelme2yolo = "*"
 torch = "*"
 torchvision = "*"
 ultralytics = "*"
+dfm-tools = "*"
 gtpost = { path = ".", editable = true }
 
 [pixi.tool.pypi-options]
@@ -105,19 +99,23 @@ extra-index-urls = ["https://download.pytorch.org/whl/cu121"]
 [tool.pixi.tasks]
 test = "python -m pytest --verbose --cov=gtpost --cov-config=.coveragerc"
 docs = "sphinx-build -b html docs ./docs/build"
-format = "black ."
+format = "ruff format ."
 lint = "ruff check --fix ./gtpost"
-
-[tool.pixi.feature.py312.dependencies]
-python = "3.12.*"
 
 [tool.pixi.feature.py313.dependencies]
 python = "3.13.*"
 
+[tool.pixi.feature.py314.dependencies]
+python = "3.14.*"
+
+#[tool.pixi.feature.py315.dependencies]
+#python = "3.15.*"
+
 [tool.pixi.environments]
-default = { features = ["py313"], solve-group = "py313" }
-py312 = { features = ["py312"], solve-group = "py312" }
+default = { features = ["py314"], solve-group = "py314" }
 py313 = { features = ["py313"], solve-group = "py313" }
+py314 = { features = ["py314"], solve-group = "py314" }
+#py315 = { features = ["py315"], solve-group = "py315" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -126,15 +124,9 @@ markers = [
 	"integrationtest: test of multiple components",
 ]
 
-
-[tool.black]
-line-length = 88
-
-
 [tool.ruff]
 line-length = 88
-target-version = "py313"
-
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "N", "I001"]

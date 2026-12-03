@@ -18,6 +18,7 @@ from gtpost.visualize import colormaps
 class PlotBase:
     colormaps = {
         "gt_d50": colormaps.GrainsizeColormap(),
+        "gt_d50_within_0.1m": colormaps.GrainsizeColormap(),
         "gt_architectural_elements": colormaps.ArchelColormap(),
         "gt_depositheight": colormaps.BedlevelchangeColormap(),
         "gt_porosity": colormaps.PorosityColormap(),

@@ -26,3 +26,14 @@ def find_unique_files(folder: str | Path, suffix: str = ".png") -> list[str]:
 
 if __name__ == "__main__":
     unique_filenames = find_unique_files(FOLDER)
+    for unique_filename in unique_filenames:
+        subprocess.run([
+            FFMPEG_EXE,
+            "-framerate", "18",
+            "-i", str(Path(FOLDER) / (unique_filename + "_%04d.png")),
+            "-c:v", "libx264",
+            "-crf", "18",
+            "-preset", "slow",
+            "-pix_fmt", "yuv420p",
+            str(Path(FOLDER) / (unique_filename + ".mp4"))
+        ])

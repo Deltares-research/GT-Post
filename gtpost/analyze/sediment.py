@@ -39,6 +39,7 @@ def calculate_fraction(rho_db: np.array, dmsedcum_influx: np.array) -> np.array:
             :,
         ]
         != 0,
+        out=vfraction,
     )
     vfraction[np.isnan(vfraction)] = 0
     return vfraction

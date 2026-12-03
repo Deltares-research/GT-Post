@@ -390,6 +390,45 @@ class ModelResult:
         # update the main dataset accordingly.
         self.update_dataset_from_rasterized()
 
+    @run_method(
+        computed=["compute_deposit_height"],
+    )
+    def compute_near_surface_properties(
+        self, parameter: str, first_x_meter: float = 0.1, add_to_dataset: bool = True
+    ):
+        """
+        Calculate near-surface properties from the model results.
+        """
+        new_array = np.zeros_like(self.dataset["gt_depositheight"])
+        for t in range(self.dataset["time"].size - 1):
+            cut_index = (
+                np.cumsum(
+                    self.dataset["gt_depositheight"][: t + 1, :].values[::-1], axis=0
+                )
+                > first_x_meter
+            )
+            mask = np.tile((np.sum(cut_index, axis=0) == 0), (cut_index.shape[0], 1))
+            cut_index = (t - 1) - np.argmax(cut_index, axis=0)
+
+            time_index = np.arange(t + 1)[:, None]
+            time_mask = time_index > cut_index
+            parameter_first_meter = self.dataset[parameter][: t + 1, :].where(
+                time_mask & (self.dataset["gt_depositheight"][: t + 1, :] > 0)
+            )
+            parameter_average = parameter_first_meter.where(
+                (parameter_first_meter != 0) & parameter_first_meter.notnull() & ~mask
+            ).mean(dim=parameter_first_meter.dims[0])
+            new_array[t + 1, :] = parameter_average
+
+        if add_to_dataset:
+            self.dataset[parameter + "_within_" + str(first_x_meter) + "m"] = (
+                ("time", "mesh2d_nFaces"),
+                new_array,
+            )
+            return None
+        else:
+            return parameter_average
+
     def statistics_summary(self):
         """
         Get statistics from calculated model results
@@ -445,9 +484,10 @@ class ModelResult:
         self.compute_deposit_height()
         self.compute_layering()
         self.compute_sediment_parameters()
+        self.compute_near_surface_properties("gt_d50")
         self.compute_sand_fractions()
-        self.detect_architectural_elements()
-        self.statistics_summary()
+        # self.detect_architectural_elements()
+        # self.statistics_summary()
 
     def export_sediment_and_object_data(self, out_file: str | Path):
         """

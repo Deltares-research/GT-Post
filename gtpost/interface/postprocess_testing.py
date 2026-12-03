@@ -1,7 +1,7 @@
-import json
 import logging
 from pathlib import Path
 
+from gtpost.experimental.detect_archels import generate_prediction_images
 from gtpost.model import ModelResult
 from gtpost.utils import get_current_time, get_template_name, log_memory_usage
 from gtpost.visualize import plot
@@ -53,6 +53,7 @@ def main(
     # )
 
     modelresult = ModelResult.from_folder(fpath_input, settings_file=None)
+    # generate_prediction_images(modelresult, Path(r"c:\src\GT-Post\test_out"))
     logger.info(
         f"{get_current_time()}: Initialized model results:\n\n{modelresult}\n\n"
     )
@@ -61,6 +62,16 @@ def main(
     logger.info(
         f"{get_current_time()}: Postprocessing completed, exporting data. "
         + log_memory_usage()
+    )
+
+    logger.info(f"{get_current_time()}: Plotting archel maps, " + log_memory_usage())
+    map_plotter = plot.MapPlot(modelresult)
+    map_plotter.twopanel_map(
+        "mesh2d_mor_bl",
+        "gt_d50_within_0.1m",
+        fpath_output,
+        "map_bottomdepth_d50",
+        only_last_timestep=False,
     )
 
     # # Data export

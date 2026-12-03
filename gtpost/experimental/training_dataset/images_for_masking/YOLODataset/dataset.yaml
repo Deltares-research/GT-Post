@@ -1,4 +1,4 @@
-path: \\?\C:\Users\onselen\Development\GT-Post\gtpost\experimental\training_dataset\images_for_masking\YOLODataset
+path: c:\src\GT-Post\gtpost\experimental\training_dataset\images_for_masking\YOLODataset
 train: images/train
 val: images/val
 test:
