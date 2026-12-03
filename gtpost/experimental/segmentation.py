@@ -4,7 +4,7 @@ import yaml
 from ultralytics import YOLO
 
 default_yolo_model = Path(__file__).parent.joinpath(
-    "pretrained_yolo_models/yolo26s-seg.pt"
+    "pretrained_yolo_models/yolo26l-seg.pt"
 )
 
 
@@ -28,7 +28,7 @@ def train(
     imgsz : int
         Input image size
     pretrained_yolo_model : str | WindowsPath, optional
-        Path to pre-trained YOLO model (.pt file), by default yolov8s-seg.pt is used.
+        Path to pre-trained YOLO model (.pt file), by default yolo26l-seg.pt is used.
     per_class : bool, optional
         Whether to train per class, by default False.
 
