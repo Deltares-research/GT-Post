@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from gtpost.experimental.detect_archels import generate_prediction_images
+from gtpost.segmentation.detect_archels import generate_prediction_images
 from gtpost.model import ModelResult
 from gtpost.utils import get_current_time, get_template_name, log_memory_usage
 from gtpost.visualize import plot

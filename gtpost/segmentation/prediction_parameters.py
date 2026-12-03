@@ -4,7 +4,7 @@ from pathlib import Path
 from ultralytics import YOLO
 
 from gtpost.analyze import classifications
-from gtpost.experimental.prediction_contraints import (
+from gtpost.segmentation.prediction_contraints import (
     constrain_beach,
     constrain_beachridge,
     constrain_dchannel,

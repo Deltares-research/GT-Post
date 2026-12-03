@@ -1,11 +1,22 @@
-from dataclasses import dataclass
 from pathlib import Path
-from typing import List, NamedTuple
+from typing import List
 
 import numpy as np
-from tqdm import tqdm
+from ultralytics import settings
 
-from gtpost.experimental.prediction_parameters import PredictionParams
+from gtpost.segmentation.prediction_parameters import PredictionParams
+
+
+def update_ultralytics_dirs():
+    settings.update(
+        {
+            "datasets_dir": str(
+                Path(__file__).parent.joinpath(r"training_dataset/images_for_masking")
+            ),
+            "weights_dir": str(Path(__file__).parent.joinpath(r"trained_yolo_models")),
+            "runs_dir": str(Path(__file__).parent.joinpath(r"runs")),
+        }
+    )
 
 
 def predict_units(
@@ -44,7 +55,7 @@ def predict_units(
       Delft3D model grid.
     """
     mask_arrays = []
-    for pp in tqdm(prediction_parameters):
+    for pp in prediction_parameters:
         results = pp.trained_model.predict(
             images,
             save=True,

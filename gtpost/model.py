@@ -11,7 +11,7 @@ import xarray as xr
 import xugrid as xu
 
 from gtpost.analyze import classifications, layering, sediment, statistics, surface
-from gtpost.experimental import detect_archels
+from gtpost.segmentation import detect_archels
 from gtpost.io import d3d_fm, export
 from gtpost.method_validation import run_method
 
@@ -397,7 +397,21 @@ class ModelResult:
         self, parameter: str, first_x_meter: float = 0.1, add_to_dataset: bool = True
     ):
         """
-        Calculate near-surface properties from the model results.
+        Calculate near-surface properties from the model results. Computes the mean of
+        the specified parameter within the first x meter of the deposits (down from the top).
+
+        Parameters
+        ----------
+        parameter : str
+            The name of the parameter in self.dataset to compute near-surface properties for.
+        first_x_meter : float, optional
+            The depth from the top of the deposits to consider for the calculation, by default 0.1.
+        add_to_dataset : bool, optional
+            Whether to add the computed near-surface property to the dataset, by default True.
+
+        Returns
+        -------
+        None if add_to_dataset is True, otherwise the computed near-surface property array.
         """
         new_array = np.zeros_like(self.dataset["gt_depositheight"])
         for t in range(self.dataset["time"].size - 1):

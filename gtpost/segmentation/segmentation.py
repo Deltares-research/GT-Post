@@ -3,6 +3,8 @@ from pathlib import Path, WindowsPath
 import yaml
 from ultralytics import YOLO
 
+from gtpost.segmentation.segmentation_utils import update_ultralytics_dirs
+
 default_yolo_model = Path(__file__).parent.joinpath(
     "pretrained_yolo_models/yolo26l-seg.pt"
 )
@@ -85,42 +87,8 @@ def train(
     return results
 
 
-def test_predict(
-    yolo_model: str | WindowsPath,
-    images: str | WindowsPath,
-    imgsz: int,
-):
-    images = sorted([str(f) for f in Path(images).glob("*.png")])
-    model = YOLO(yolo_model)
-    results = results = model.predict(
-        images,
-        save=True,
-        imgsz=imgsz,
-        iou=1.0,
-        conf=0.4,
-        max_det=300,
-        # visualize=True,
-        show_conf=True,
-        show_boxes=False,
-        line_width=1,
-        show_labels=True,
-        retina_masks=True,
-        augment=False,
-        agnostic_nms=True,
-        device="cpu",
-    )
-    return results
-
-
 if __name__ == "__main__":
-    # from pathlib import Path
-
-    # test_predict(
-    #     yolo_model=r"c:\src\GT-Post\runs\segment\train-5\weights\best.pt",
-    #     images=r"c:\src\GT-Post\test_out",
-    #     imgsz=320,
-    # )
-
+    update_ultralytics_dirs()
     results = train(
         Path(__file__).parent.joinpath(
             r"training_dataset\images_for_masking\YOLODataset\dataset.yaml"

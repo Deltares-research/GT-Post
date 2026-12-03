@@ -34,12 +34,10 @@ dependencies = [
     "numpy",
     "numba",
     "pandas",
-    "rasterio",
     "xarray",
     "scipy",
     "matplotlib",
     "scikit-image",
-    "shapely",
     "h5netcdf",
     "mako",
     "psutil",
@@ -65,15 +63,14 @@ python = ">=3.13"
 numpy = "*"
 numba = "*"
 pandas = "*"
-tqdm = "*"
 requests = "*"
 imgviz = "*"
 pycocotools = "*"
+fiona = "*"
 nomkl = "*"
 xarray = "*"
 matplotlib = "*"
 scikit-image = "*"
-shapely = "*"
 h5netcdf = "*"
 mako = "*"
 pytest = "*"

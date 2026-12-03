@@ -5,8 +5,8 @@ import numpy as np
 
 from gtpost import utils
 from gtpost.analyze import classifications
-from gtpost.experimental import prediction_parameters, segmentation_utils
-from gtpost.experimental.prediction_parameters import PredictionParams
+from gtpost.segmentation import prediction_parameters, segmentation_utils
+from gtpost.segmentation.prediction_parameters import PredictionParams
 from gtpost.visualize import colormaps
 
 type ModelResult = None
@@ -21,7 +21,7 @@ def postprocess_result(
     prediction_result: np.ndarray,
 ):
     # Apply model mask to the prediction result
-    #prediction_result *= modelresult.dataset_rasterized["gt_model_mask"].values
+    # prediction_result *= modelresult.dataset_rasterized["gt_model_mask"].values
     prediction_result[
         (prediction_result == classifications.ArchEl.undefined.code)
         & (modelresult.dataset_rasterized["mesh2d_uorb"] < 0.2)
@@ -116,6 +116,7 @@ def detect(
         "beach",
     ],
 ):
+    segmentation_utils.update_ultralytics_dirs()
     if not prediction_images_temp_folder.is_dir():
         Path.mkdir(prediction_images_temp_folder, exist_ok=True)
 
@@ -131,7 +132,7 @@ def detect(
     # Stack results and apply final postprocessing
     final_prediction = segmentation_utils.merge_arrays_in_order(results)
     final_prediction = postprocess_result(modelresult, final_prediction)
-    #final_prediction, ae_mapping = utils.normalize_numpy_array(final_prediction)
+    # final_prediction, ae_mapping = utils.normalize_numpy_array(final_prediction)
 
     # Remove temporary folder with prediction images
     if prediction_images_temp_folder.is_dir():
