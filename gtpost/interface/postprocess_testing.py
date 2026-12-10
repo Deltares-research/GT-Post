@@ -1,8 +1,10 @@
 import logging
 from pathlib import Path
 
-from gtpost.segmentation.detect_archels import generate_prediction_images
+from gtpost.analyze.surface import slope
 from gtpost.model import ModelResult
+from gtpost.segmentation.detect_archels import generate_prediction_images
+from gtpost.segmentation.segmentation_utils import arrays_to_8bit_rgb
 from gtpost.utils import get_current_time, get_template_name, log_memory_usage
 from gtpost.visualize import plot
 
@@ -64,15 +66,28 @@ def main(
         + log_memory_usage()
     )
 
+    # test = arrays_to_8bit_rgb(
+    #     variables=[
+    #         modelresult.dataset_rasterized["gt_depositheight"].values[-1, :, :],
+    #         modelresult.dataset_rasterized["mesh2d_mor_bl"].values[-1, :, :],
+    #         modelresult.dataset_rasterized["gt_flow_velocity"].values[-1, :, :],
+    #     ],
+    #     left_values=[-0.3, -8, 0],
+    #     right_values=[0.3, 2, 0.4],
+    #     center_values=[0, 0, 0],
+    #     log_strength=[9, 9, 9],
+    #     adjusted_normalized_center=True,
+    # )
+
     logger.info(f"{get_current_time()}: Plotting archel maps, " + log_memory_usage())
-    map_plotter = plot.MapPlot(modelresult)
-    map_plotter.twopanel_map(
-        "mesh2d_mor_bl",
-        "gt_d50_within_0.1m",
-        fpath_output,
-        "map_bottomdepth_d50",
-        only_last_timestep=False,
-    )
+    # map_plotter = plot.MapPlot(modelresult)
+    # map_plotter.twopanel_map(
+    #     "mesh2d_mor_bl",
+    #     "gt_d50_within_0.1m",
+    #     fpath_output,
+    #     "map_bottomdepth_d50",
+    #     only_last_timestep=False,
+    # )
 
     # # Data export
     # modelresult.append_input_ini_file(

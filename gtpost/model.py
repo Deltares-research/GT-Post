@@ -11,9 +11,9 @@ import xarray as xr
 import xugrid as xu
 
 from gtpost.analyze import classifications, layering, sediment, statistics, surface
-from gtpost.segmentation import detect_archels
 from gtpost.io import d3d_fm, export
 from gtpost.method_validation import run_method
+from gtpost.segmentation import detect_archels
 
 default_settings_file = (
     Path(__file__).parents[1].joinpath("config/default_settings.ini")
@@ -49,7 +49,7 @@ class ModelResult:
         self.modelname = modelname
         self.config = ConfigParser()
         # self.config.read(settings_file)
-        self.dataset = dataset  # .isel(time=slice(0, 50))  # time slice for testing
+        self.dataset = dataset.isel(time=slice(0, 50))  # time slice for testing
         self.compute_model_mask()
         self._dataset_rasterized = None
         self.grid_resolution = grid_resolution
@@ -186,6 +186,18 @@ class ModelResult:
             self.dataset["mesh2d_mor_bl"].values > 6, np.nan, 1
         ).astype(np.float32)
         self.dataset["gt_model_mask"] = (("time", "mesh2d_nFaces"), model_mask)
+
+    @run_method(required=["mesh2d_ucx", "mesh2d_ucy"])
+    def compute_flow_velocity(self):
+        """
+        Compute flow velocity for postprocessing. Adds computed variable "gt_flow_velocity" to
+        the dataset.
+
+        """
+        u = self.dataset["mesh2d_ucx"].values
+        v = self.dataset["mesh2d_ucy"].values
+        flow_velocity = np.sqrt(u**2 + v**2).astype(np.float32)
+        self.dataset["gt_flow_velocity"] = (("time", "mesh2d_nFaces"), flow_velocity)
 
     @run_method(skip_if_present=["gt_subsidence"], required=["mesh2d_subsupl"])
     def compute_subsidence(self):
@@ -495,12 +507,13 @@ class ModelResult:
         - Detect subenvironments
         - Detect architectural elements
         """
+        self.compute_flow_velocity()
         self.compute_deposit_height()
         self.compute_layering()
         self.compute_sediment_parameters()
         self.compute_near_surface_properties("gt_d50")
         self.compute_sand_fractions()
-        # self.detect_architectural_elements()
+        self.detect_architectural_elements()
         # self.statistics_summary()
 
     def export_sediment_and_object_data(self, out_file: str | Path):

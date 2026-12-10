@@ -63,9 +63,6 @@ python = ">=3.13"
 numpy = "*"
 numba = "*"
 pandas = "*"
-requests = "*"
-imgviz = "*"
-pycocotools = "*"
 fiona = "*"
 nomkl = "*"
 xarray = "*"
@@ -82,12 +79,16 @@ pip = "*"
 cuda-toolkit = "*"
 psutil = "*"
 numba_celltree = "*"
+h5py = "*"
+
+[tool.pixi.constraints]
+
 
 [tool.pixi.pypi-dependencies]
 torch = "*"
 torchvision = "*"
 ultralytics = "*"
-dfm-tools = "*"
+dfm-tools = ">=0.44"
 gtpost = { path = ".", editable = true }
 
 [pixi.tool.pypi-options]

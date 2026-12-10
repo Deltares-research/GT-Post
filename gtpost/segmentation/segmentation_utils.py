@@ -63,13 +63,13 @@ def predict_units(
             iou=1.0,
             conf=pp.min_confidence,
             max_det=pp.max_instances,
-            # visualize=True,
+            visualize=True,
             show_conf=True,
             show_boxes=False,
             line_width=1,
             show_labels=True,
             retina_masks=True,
-            augment=False,
+            augment=True,
             agnostic_nms=True,
             device="cpu",
             name=pp.string_code,
@@ -96,20 +96,32 @@ def predict_units(
 
 
 def arrays_to_8bit_rgb(
-    variables: List[np.ndarray], min_values: List[float], max_values: List[float]
+    variables: List[np.ndarray],
+    left_values: List[float],
+    right_values: List[float],
+    center_values: List[float],
+    log_strength: list[float],
+    adjusted_normalized_center: bool = False,
 ) -> np.ndarray:
     """
     Convert a list of arrays into an 8-bit RGB image by normalizing each array
     to the range [0, 255] based on provided minimum and maximum values.
+    Optionally, apply logarithmic normalization if log_norm is True.
 
     Parameters
     ----------
     variables : List[np.ndarray]
         A list of 2D arrays representing the input variables to be normalized.
-    min_values : List[float]
-        A list of minimum values for normalization, one for each variable.
-    max_values : List[float]
-        A list of maximum values for normalization, one for each variable.
+    left_values : List[float]
+        A list of left values for normalization, one for each variable.
+    right_values : List[float]
+        A list of right values for normalization, one for each variable.
+    center_values : List[float]
+        A list of center values for normalization, one for each variable.
+    log_strength : list[float]
+        A list of logarithmic strengths for normalization, one for each variable.
+    adjusted_normalized_center : bool, optional
+        Whether to adjust the normalized center, by default False.
 
     Returns
     -------
@@ -122,18 +134,92 @@ def arrays_to_8bit_rgb(
     - The input variables must be 2D arrays of the same shape.
     - The number of variables, min_values, and max_values must match.
     - Values outside the specified range are clipped to the range [min_value, max_value].
+    - If log_norm is True, the normalization is applied in the logarithmic scale.
     """
     normalized_variables = []
-    for variable, min_value, max_value in zip(variables, min_values, max_values):
-        variable = variable.copy()
-        variable[variable < min_value] = min_value
-        variable[variable > max_value] = max_value
-        variable_normalized = np.floor(
-            (variable - min_value) / (max_value - min_value) * 255
+    for variable, left_value, right_value, center_value, log_k in zip(
+        variables, left_values, right_values, center_values, log_strength
+    ):
+        variable_normalized = centered_log_normalization(
+            array=variable,
+            left_value=left_value,
+            right_value=right_value,
+            center=center_value,
+            k=log_k,
+            adjusted_normalized_center=adjusted_normalized_center,
         )
         normalized_variables.append(variable_normalized.astype(np.uint8))
     rgb_image = np.stack(normalized_variables, axis=2)
     return rgb_image
+
+
+def centered_log_normalization(
+    array: np.ndarray,
+    left_value: int | float,
+    right_value: int | float,
+    center: int | float = 0.0,
+    k: float = 1.0,
+    adjusted_normalized_center: bool = False,
+) -> np.ndarray:
+    """
+    Apply centered logarithmic normalization to an array.
+
+    Parameters
+    ----------
+    array : np.ndarray
+        The input array to be normalized.
+    left_value : int | float
+        The minimum value for clipping.
+    right_value : int | float
+        The maximum value for clipping.
+    center : int | float, optional
+        The center value around which the normalization is applied, by default 0.0.
+    k : float, optional
+        The scaling factor for the logarithmic normalization, by default 1.0. Higher
+        values increase the effect of the logarithmic scaling.
+    adjusted_normalized_center : bool, optional
+        Whether to adjust the normalized center. For example when you scale data between
+        2 and -8 with a center value of 0, the range between 2 and 0 will be mapped to
+        integers between 0 and 51, whereas the range between 0 and -8 will be mapped to
+        integers between 52 and 255 instead of mapping symmetrically (0-127, 128-255),
+        by default False.
+
+    Returns
+    -------
+    np.ndarray
+        The normalized array.
+    """
+    array = array.copy()
+    array = np.clip(array, left_value, right_value)
+    d = array - center
+    left_side_mask = d < 0
+    right_side_mask = d >= 0
+    left_range = np.abs(np.nanmin(d))
+    right_range = np.abs(np.nanmax(d))
+
+    scaled = np.where(
+        d >= 0,
+        d / right_range if right_range > 0 else 0,
+        d / left_range if left_range > 0 else 0,
+    )
+
+    transformed = np.zeros_like(array, dtype=np.float32)
+
+    log_normalized_right = np.log1p(k * scaled[right_side_mask]) / np.log1p(k)
+    log_normalized_left = np.log1p(k * -scaled[left_side_mask]) / np.log1p(k)
+
+    if adjusted_normalized_center:
+        rng_left = 255 - np.floor(
+            255 * ((right_value - center) / (right_value - left_value))
+        )
+        rng_right = 255 - rng_left
+    else:
+        rng_right, rng_left = 127, 128
+
+    transformed[right_side_mask] = np.round(rng_left + (log_normalized_right * rng_right))
+    transformed[left_side_mask] = np.round(rng_left - (log_normalized_left * rng_left))
+
+    return transformed.astype(np.uint8)
 
 
 def merge_arrays_in_order(list_of_arrays: list[np.ndarray]) -> np.ndarray:
