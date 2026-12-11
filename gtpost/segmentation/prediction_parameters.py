@@ -44,10 +44,10 @@ dchannel = PredictionParams(
     string_code="dchannel",
     encoding=classifications.ArchEl.dchannel.code,
     trained_model=YOLO(
-        Path(__file__).parent.joinpath("runs/segment/train_dchannel-2/weights/best.pt")
+        Path(__file__).parent.joinpath("runs/segment/train_dchannel-5/weights/best.pt")
     ),
     max_instances=99,
-    min_confidence=0.1,
+    min_confidence=0.3,
     constrain_func=constrain_dchannel,
 )
 
@@ -56,10 +56,12 @@ beachridge = PredictionParams(
     string_code="beachridge",
     encoding=classifications.ArchEl.beachridge.code,
     trained_model=YOLO(
-        Path(__file__).parent.joinpath("runs/segment/train_beachridge-2/weights/best.pt")
+        Path(__file__).parent.joinpath(
+            "runs/segment/train_beachridge-5/weights/best.pt"
+        )
     ),
     max_instances=99,
-    min_confidence=0.1,
+    min_confidence=0.3,
     constrain_func=constrain_beachridge,
 )
 
@@ -68,10 +70,10 @@ beach = PredictionParams(
     string_code="beach",
     encoding=classifications.ArchEl.beach.code,
     trained_model=YOLO(
-        Path(__file__).parent.joinpath("runs/segment/train_beach-2/weights/best.pt")
+        Path(__file__).parent.joinpath("runs/segment/train_beach-5/weights/best.pt")
     ),
     max_instances=99,
-    min_confidence=0.1,
+    min_confidence=0.2,
     constrain_func=constrain_beach,
 )
 
@@ -80,10 +82,10 @@ dtundef = PredictionParams(
     string_code="dtundef",
     encoding=classifications.ArchEl.dtundef.code,
     trained_model=YOLO(
-        Path(__file__).parent.joinpath("runs/segment/train_dtundef-2/weights/best.pt")
+        Path(__file__).parent.joinpath("runs/segment/train_dtundef-5/weights/best.pt")
     ),
-    min_confidence=0.1,
-    max_instances=5,
+    min_confidence=0.3,
+    max_instances=2,
     constrain_func=constrain_dtundef,
 )
 
@@ -92,9 +94,9 @@ tchannel = PredictionParams(
     string_code="tchannel",
     encoding=classifications.ArchEl.tchannel.code,
     trained_model=YOLO(
-        Path(__file__).parent.joinpath("runs/segment/train_tchannel-2/weights/best.pt")
+        Path(__file__).parent.joinpath("runs/segment/train_tchannel-5/weights/best.pt")
     ),
     max_instances=30,
-    min_confidence=0.05,
+    min_confidence=0.12,
     constrain_func=constrain_tchannel,
 )

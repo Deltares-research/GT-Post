@@ -1,3 +1,4 @@
+import json
 from pathlib import Path, WindowsPath
 
 import torch
@@ -13,47 +14,23 @@ default_yolo_model = Path(__file__).parent.joinpath(
 
 CUDA_AVAILABLE = torch.cuda.is_available()
 
-# Common and non-tuneable parameters shared by train() and tune().
-common_params = dict(
-    batch=8,
-    workers=2,  # Workers for data loading, is low because our image dataset is quite small
-    cache=True,  # Cache dataset in RAM for faster access, suitable for small datasets
-    optimizer="AdamW",
-    device=0 if CUDA_AVAILABLE else "cpu",
-    cos_lr=True,
-    hsv_h=0.0,
-    degrees=0.0,  # No rotation applied to the images, makes no sense in our case
-    shear=0.0,  # No shear transformation applied to the images, makes no sense in our case
-    perspective=0.0,  # No perspective transformation applied to the images, makes no sense in our case
-    flipud=0,  # We never vertically flip our output images, so do not make the model robust for this transformation
-    bgr=0.0,  # Don't shuffle bgr channels, keeps the color order consistent
-    mask_ratio=2,  # Lower than default downsampling to keep more detail in the masks
-    mixup=0.0,  # Mixup augmentation probability, creates unrealistic deltas so never use this!
-    cutmix=0.0,  # Cutmix augmentation probability, creates unrealistic deltas so never use this!
-    copy_paste=0.0,  # Copy-paste augmentation probability, creates unrealistic deltas so never use this!
-)
+
+# Common and non-tuneable parameters shared by train() and tune(); loaded from JSON.
+with open(Path(__file__).parent / "yolo_params.json", "r") as f:
+    _yolo_params = json.load(f)
+
+common_params = {
+    **_yolo_params["common_params"],
+    "device": _yolo_params["common_params"]["device"]
+    if _yolo_params["common_params"]["device"] != "auto"
+    else 0
+    if CUDA_AVAILABLE
+    else "cpu",
+}
 
 # Tuneable hyperparameters used by train(); tune() uses them for everything not in its
 # search space. Default values were based on tuning.
-default_hyperparams = dict(
-    lr0=0.00026,
-    lrf=0.001,
-    momentum=0.839,
-    weight_decay=0.0,
-    warmup_epochs=0,
-    warmup_momentum=0.97,
-    box=13.2,
-    cls=2,
-    cls_pw=0.0,
-    dfl=8.87,
-    hsv_s=0.58,
-    hsv_v=0.58,  # Use only this color space augmentation (hue and saturation (hsv_h, hsv_s) distort the depth to color scale)
-    translate=0.0,  # Apply small translations to the images to simulate slight shifts in architectural elements
-    scale=0.5,  # Adjust the scale of images to get some variability in architectural element sizes
-    fliplr=0.4,  # Flipping horizontally is useful, for example if wave-induced longshore drift goes the opposite direction in a model scenario
-    mosaic=0.8,  # Apply mosaic augmentation with a probability of 0.2
-    close_mosaic=50,  # Iterations before max epochs to stop mosaic augmentation, although this point is probably never reached.
-)
+hyperparams = _yolo_params["hyperparams"]
 
 
 def tune(
@@ -106,8 +83,8 @@ def tune(
         classes = [int(k) for k in data["names"].keys()]
         class_names = list(data["names"].values())
 
-    hyperparams = {
-        k: v for k, v in default_hyperparams.items() if k not in (search_space or {})
+    hps = {
+        k: v for k, v in hyperparams["default"].items() if k not in (search_space or {})
     }
 
     model = YOLO(pretrained_yolo_model)
@@ -127,7 +104,7 @@ def tune(
             classes=[class_id] if per_class else None,
             name=f"tune_{class_name}" if per_class else "tune",
             **common_params,
-            **hyperparams,
+            **hps,
         )
 
 
@@ -171,55 +148,47 @@ def train(
         model.train(
             data=yolo_dataset,
             epochs=800,
-            patience=100,
+            patience=120,
             imgsz=3 * imgsz,  # Internal upscaling makes masks more accurate
             classes=[class_id] if per_class else None,
             name=f"train_{class_name}" if per_class else "train",
             **common_params,
-            **default_hyperparams,
+            **hyperparams[class_name] if per_class else hyperparams["default"],
         )
 
 
 if __name__ == "__main__":
     update_ultralytics_dirs()
 
-    tune(
+    # tune(
+    #     Path(__file__).parent.joinpath(
+    #         r"training_dataset/images_for_masking/YOLODataset/dataset.yaml"
+    #     ),
+    #     282,
+    #     search_space={
+    #         "lr0": (1e-4, 1e-3),
+    #         "lrf": (5e-3, 1e-2),
+    #         "weight_decay": (0.0, 0.001),
+    #         "momentum": (0.8, 0.97),
+    #         "box": (5.0, 20.0),
+    #         "cls": (1, 3.0),
+    #         "dfl": (0.4, 12),
+    #         "warmup_epochs": (0, 20),
+    #         "warmup_momentum": (0.5, 0.97),
+    #         "hsv_s": (0.2, 0.8),
+    #         "hsv_v": (0.2, 0.8),
+    #         "mosaic": (0.0, 1.0),
+    #         "scale": (0.3, 1.0),
+    #         "translate": (0.0, 0.5),
+    #         "fliplr": (0.0, 0.6),
+    #     },
+    #     per_class=True,
+    # )
+
+    train(
         Path(__file__).parent.joinpath(
             r"training_dataset/images_for_masking/YOLODataset/dataset.yaml"
         ),
         282,
-        search_space={
-            "lr0": (1e-4, 1e-3),
-            "lrf": (5e-3, 1e-2),
-            "weight_decay": (0.0, 0.001),
-            "momentum": (0.8, 0.97),
-            "box": (5.0, 20.0),
-            "cls": (1, 3.0),
-            "dfl": (0.4, 12),
-            "warmup_epochs": (0, 20),
-            "warmup_momentum": (0.5, 0.97),
-            "hsv_s": (0.2, 0.8),
-            "hsv_v": (0.2, 0.8),
-            "mosaic": (0.0, 1.0),
-            "scale": (0.3, 1.0),
-            "translate": (0.0, 0.5),
-            "fliplr": (0.0, 0.6),
-        },
         per_class=True,
     )
-
-    # train(
-    #     Path(__file__).parent.joinpath(
-    #         r"training_dataset/images_for_masking/YOLODataset/dataset.yaml"
-    #     ),
-    #     282,
-    #     per_class=False,
-    # )
-
-    # train(
-    #     Path(__file__).parent.joinpath(
-    #         r"training_dataset/images_for_masking/YOLODataset/dataset.yaml"
-    #     ),
-    #     282,
-    #     per_class=True,
-    # )

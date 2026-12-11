@@ -59,7 +59,7 @@ def predict_units(
         results = pp.trained_model.predict(
             images,
             save=True,
-            imgsz=imgsz,
+            imgsz=3 * imgsz,
             iou=1.0,
             conf=pp.min_confidence,
             max_det=pp.max_instances,
@@ -70,7 +70,7 @@ def predict_units(
             show_labels=True,
             retina_masks=True,
             augment=True,
-            agnostic_nms=True,
+            agnostic_nms=False,
             device="cpu",
             name=pp.string_code,
         )
@@ -216,7 +216,9 @@ def centered_log_normalization(
     else:
         rng_right, rng_left = 127, 128
 
-    transformed[right_side_mask] = np.round(rng_left + (log_normalized_right * rng_right))
+    transformed[right_side_mask] = np.round(
+        rng_left + (log_normalized_right * rng_right)
+    )
     transformed[left_side_mask] = np.round(rng_left - (log_normalized_left * rng_left))
 
     return transformed.astype(np.uint8)

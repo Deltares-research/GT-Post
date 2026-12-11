@@ -58,8 +58,8 @@ def get_fm_folders(folder: str | Path):
         Raised if the folder structure is not a complete Delft3D-FM i/o folder.
     """
     folder = Path(folder)
-    folder_dflowfm = folder.joinpath("dflowfm")
-    folder_output = folder_dflowfm.joinpath("output")
+    folder_dflowfm = folder / "dflowfm"
+    folder_output = folder_dflowfm / "output"
     map_files = [str(f) for f in folder_output.glob("*_map.nc")]
     sed_files = [str(f) for f in folder_output.glob("*_sed.nc")]
     sedfile = [f for f in folder_dflowfm.glob("*.sed")][0]

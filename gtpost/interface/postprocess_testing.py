@@ -98,13 +98,13 @@ def main(
     #     f"{get_current_time()}: Created {modelresult.modelname}_input_postprocessed.ini, "
     #     + log_memory_usage()
     # )
-    modelresult.export_sediment_and_object_data(
-        fpath_output.joinpath(modelresult.modelname + "_sed_and_obj_data.nc")
-    )
-    logger.info(
-        f"{get_current_time()}: Created {modelresult.modelname}_sed_and_obj_data.nc"
-        + log_memory_usage()
-    )
+    # modelresult.export_sediment_and_object_data(
+    #     fpath_output.joinpath(modelresult.modelname + "_sed_and_obj_data.nc")
+    # )
+    # logger.info(
+    #     f"{get_current_time()}: Created {modelresult.modelname}_sed_and_obj_data.nc"
+    #     + log_memory_usage()
+    # )
 
     # with open(
     #     fpath_output.joinpath(modelresult.modelname + "_statistics_summary.json"), "w"
@@ -139,117 +139,53 @@ def main(
         only_last_timestep=False,
     )
 
-    # Cross-section plots
-    position_tags = ["xshore_8000", "xshore_6500", "xshore_9500", "lshore_3200"]
-    xsect_starts = [(30, 160), (30, 130), (30, 190), (64, 20)]
-    xsect_ends = [(140, 160), (140, 130), (140, 190), (64, 260)]
+    # # Cross-section plots
+    # position_tags = ["xshore_8000", "xshore_6500", "xshore_9500", "lshore_3200"]
+    # xsect_starts = [(30, 160), (30, 130), (30, 190), (64, 20)]
+    # xsect_ends = [(140, 160), (140, 130), (140, 190), (64, 260)]
 
-    for position_tag, xsect_start, xsect_end in zip(
-        position_tags, xsect_starts, xsect_ends
-    ):
-        xsect_plotter = plot.CrossSectionPlot(modelresult, xsect_start, xsect_end)
+    # for position_tag, xsect_start, xsect_end in zip(
+    #     position_tags, xsect_starts, xsect_ends
+    # ):
+    #     xsect_plotter = plot.CrossSectionPlot(modelresult, xsect_start, xsect_end)
 
-        # logger.info(
-        #     f"{get_current_time()}: Plotting D50 x-sections, " + log_memory_usage()
-        # )
-        # xsect_plotter.twopanel_xsection(
-        #     "mesh2d_mor_bl",
-        #     "gt_d50",
-        #     fpath_output,
-        #     f"xsect_diameter_{position_tag}",
-        #     only_last_timestep=False,
-        # )
+    #     # logger.info(
+    #     #     f"{get_current_time()}: Plotting D50 x-sections, " + log_memory_usage()
+    #     # )
+    #     # xsect_plotter.twopanel_xsection(
+    #     #     "mesh2d_mor_bl",
+    #     #     "gt_d50",
+    #     #     fpath_output,
+    #     #     f"xsect_diameter_{position_tag}",
+    #     #     only_last_timestep=False,
+    #     # )
 
-        logger.info(
-            f"{get_current_time()}: Plotting archel x-sections, " + log_memory_usage()
-        )
-        xsect_plotter.twopanel_xsection(
-            "mesh2d_mor_bl",
-            "gt_architectural_elements",
-            fpath_output,
-            f"xsect_archels_{position_tag}",
-            only_last_timestep=False,
-        )
+    #     logger.info(
+    #         f"{get_current_time()}: Plotting archel x-sections, " + log_memory_usage()
+    #     )
+    #     xsect_plotter.twopanel_xsection(
+    #         "mesh2d_mor_bl",
+    #         "gt_architectural_elements",
+    #         fpath_output,
+    #         f"xsect_archels_{position_tag}",
+    #         only_last_timestep=False,
+    #     )
 
-        # logger.info(
-        #     f"{get_current_time()}: Plotting deposition age x-sections, "
-        #     + log_memory_usage()
-        # )
-        # xsect_plotter.twopanel_xsection(
-        #     "mesh2d_mor_bl",
-        #     "gt_deposition_age",
-        #     fpath_output,
-        #     f"xsect_depositionage_{position_tag}",
-        #     only_last_timestep=False,
-        # )
+    #     # logger.info(
+    #     #     f"{get_current_time()}: Plotting deposition age x-sections, "
+    #     #     + log_memory_usage()
+    #     # )
+    #     # xsect_plotter.twopanel_xsection(
+    #     #     "mesh2d_mor_bl",
+    #     #     "gt_deposition_age",
+    #     #     fpath_output,
+    #     #     f"xsect_depositionage_{position_tag}",
+    #     #     only_last_timestep=False,
+    #     # )
 
 
 if __name__ == "__main__":
     main(
-        r"c:\data\Delft3DFM_local\BH_041",
-        r"c:\data\Delft3DFM_local\BH_041\postprocess",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_118",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_118_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_119",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_119_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_120",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_120_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_122",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_122_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_124",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_124_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_126",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_126_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_127",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_127_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Pro_128",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Pro_128_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_108",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_108_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_109",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_109_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_110",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_110_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_111",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_111_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_112",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_112_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_114",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_114_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_115",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_115_h7",
-    )
-    main(
-        r"p:\11210835-002-d3d-gt-wave-dominated\01_modelling\Ret_117",
-        r"p:\11210835-002-d3d-gt-wave-dominated\02_postprocessing\Ret_117_h7",
+        r"p:/11213280-d3d-gt-overall-template/01_modelling/BH_047",
+        r"p:/11213280-d3d-gt-overall-template/01_modelling/BH_047/postprocess",
     )
