@@ -1,4 +1,5 @@
 import gc
+import os
 from configparser import ConfigParser
 from datetime import datetime
 from pathlib import Path
@@ -6,6 +7,41 @@ from pathlib import Path
 # from typing import List
 import numpy as np
 import psutil
+
+
+def get_drive_mountpoint(path: Path) -> Path:
+    """
+    Return `path` with its drive/root replaced by the drive's mount point.
+
+    On Windows, a mapped network drive (e.g. "Z:") resolves to its UNC path
+    (e.g. \\\\server\\share). Otherwise the partition mount point is used.
+    If the drive has no known mount point, the path is returned unchanged.
+    """
+    path = Path(path)
+    drive = path.drive
+    if len(drive) != 2 or drive[1] != ":" or not drive[0].isalpha():
+        return path
+    drive = drive.upper()
+
+    mountpoint = ""
+    if os.name == "nt":
+        import ctypes
+
+        length = ctypes.c_ulong(1024)
+        buffer = ctypes.create_unicode_buffer(length.value)
+        if ctypes.windll.mpr.WNetGetConnectionW(drive, buffer, ctypes.byref(length)) == 0:
+            mountpoint = buffer.value
+
+    if not mountpoint:
+        for partition in psutil.disk_partitions(all=True):
+            if partition.device.rstrip("\\/").upper() == drive:
+                mountpoint = partition.mountpoint
+                break
+    if not mountpoint:
+        return path
+
+    return Path(mountpoint, *path.parts[1:])
+
 
 
 def log_memory_usage():

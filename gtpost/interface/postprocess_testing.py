@@ -1,11 +1,17 @@
 import logging
+import os
 from pathlib import Path
 
 from gtpost.analyze.surface import slope
 from gtpost.model import ModelResult
 from gtpost.segmentation.detect_archels import generate_prediction_images
 from gtpost.segmentation.segmentation_utils import arrays_to_8bit_rgb
-from gtpost.utils import get_current_time, get_template_name, log_memory_usage
+from gtpost.utils import (
+    get_current_time,
+    get_drive_mountpoint,
+    get_template_name,
+    log_memory_usage,
+)
 from gtpost.visualize import plot
 
 logger = logging.getLogger(__name__)
@@ -42,8 +48,8 @@ def main(
     - Figures showing age of deposition (along a cross-shore profile).
     - Summary figure with histograms (AE distribution and fractions per AE)
     """
-    fpath_input = Path(fpath_input)
-    fpath_output = Path(fpath_output)
+    fpath_input = get_drive_mountpoint(fpath_input)
+    fpath_output = get_drive_mountpoint(fpath_output)
     input_ini_file = fpath_input.joinpath("input.ini")
 
     if fpath_output.exists() is False:
