@@ -2,7 +2,7 @@ import gc
 import os
 from configparser import ConfigParser
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 # from typing import List
 import numpy as np
@@ -18,7 +18,8 @@ def get_drive_mountpoint(path: Path) -> Path:
     If the drive has no known mount point, the path is returned unchanged.
     """
     path = Path(path)
-    drive = path.drive
+    drive_path = path if path.drive else PureWindowsPath(path)
+    drive = drive_path.drive
     if len(drive) != 2 or drive[1] != ":" or not drive[0].isalpha():
         return path
     drive = drive.upper()
@@ -29,7 +30,10 @@ def get_drive_mountpoint(path: Path) -> Path:
 
         length = ctypes.c_ulong(1024)
         buffer = ctypes.create_unicode_buffer(length.value)
-        if ctypes.windll.mpr.WNetGetConnectionW(drive, buffer, ctypes.byref(length)) == 0:
+        if (
+            ctypes.windll.mpr.WNetGetConnectionW(drive, buffer, ctypes.byref(length))
+            == 0
+        ):
             mountpoint = buffer.value
 
     if not mountpoint:
@@ -40,8 +44,7 @@ def get_drive_mountpoint(path: Path) -> Path:
     if not mountpoint:
         return path
 
-    return Path(mountpoint, *path.parts[1:])
-
+    return Path(mountpoint, *drive_path.parts[1:])
 
 
 def log_memory_usage():
